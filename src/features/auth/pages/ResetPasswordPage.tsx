@@ -1,0 +1,268 @@
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useNavigationActions } from '../../../shared';
+import { authService } from '../services';
+import type { ResetPasswordRequest } from '../types';
+import {Check, AlertCircle, Lock, Eye, EyeOff, Loader2} from 'lucide-react';
+
+interface FormErrors {
+    newPassword?: string;
+    confirmPassword?: string;
+    general?: string;
+}
+
+export const ResetPasswordPage: React.FC = () => {
+    const [searchParams] = useSearchParams();
+    const { handleGoToLogin } = useNavigationActions();
+    const token = searchParams.get('token');
+
+    const [formData, setFormData] = useState({
+        newPassword: '',
+        confirmPassword: ''
+    });
+    const [errors, setErrors] = useState<FormErrors>({});
+    const [isLoading, setIsLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const [isSuccess, setIsSuccess] = useState(false);
+
+    useEffect(() => {
+        if (!token) {
+            handleGoToLogin();
+        }
+    }, [token, handleGoToLogin]);
+
+    const validateForm = (): boolean => {
+        const newErrors: FormErrors = {};
+        
+        if (!formData.newPassword) {
+            newErrors.newPassword = 'New password is required';
+        } else if (formData.newPassword.length < 6) {
+            newErrors.newPassword = 'Password must have at least 6 characters';
+        }
+        
+        if (!formData.confirmPassword) {
+            newErrors.confirmPassword = 'Password confirmation is required';
+        } else if (formData.newPassword !== formData.confirmPassword) {
+            newErrors.confirmPassword = 'Confirmation password does not match';
+        }
+        
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0;
+    };
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+        
+        // Clear specific field error when user starts typing
+        if (errors[name as keyof FormErrors]) {
+            setErrors(prev => ({
+                ...prev,
+                [name]: undefined
+            }));
+        }
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        
+        if (!validateForm() || !token) {
+            return;
+        }
+
+        setIsLoading(true);
+        setErrors({});
+
+        try {
+            const request: ResetPasswordRequest = {
+                token,
+                newPassword: formData.newPassword
+            };
+            
+            await authService.resetPassword(request);
+            setIsSuccess(true);
+        } catch (error: unknown) {
+            console.error('Reset password error:', error);
+            
+            const errorMessage = error instanceof Error ? error.message : 'An error occurred. Please try again.';
+            
+            setErrors({ general: errorMessage });
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleBackToLogin = () => {
+        handleGoToLogin();
+    };
+
+    return (
+        <div className="min-h-screen flex items-center justify-center theme-gradient-bg px-4 sm:px-6 lg:px-8 relative">
+            {/* Animated background elements */}
+            <div className="auth-page-background">
+                <div className="auth-page-background-blob auth-page-background-blob-1"></div>
+                <div className="auth-page-background-blob auth-page-background-blob-2"></div>
+                <div className="auth-page-background-blob auth-page-background-blob-3"></div>
+            </div>
+
+            <div className="relative w-full max-w-md z-10">
+                <div className="theme-card theme-shadow-xl p-8 animate-slide-up">
+                    {isSuccess ? (
+                        /* Success Message */
+                        <div className="text-center animate-fade-in">
+                            <div className="flex items-center justify-center mb-4">
+                                <div className="w-16 h-16 theme-bg-purple-soft rounded-full flex items-center justify-center">
+                                    <Check className="w-8 h-8 theme-text-purple" />
+                                </div>
+                            </div>
+                            <h2 className="text-2xl font-bold theme-text-primary mb-2">Mật khẩu đã được đặt lại!</h2>
+                            <p className="theme-text-secondary mb-6">
+                                Mật khẩu của bạn đã được đặt lại thành công. You có thể đăng nhập với mật khẩu mới.
+                            </p>
+                            <button
+                                onClick={handleBackToLogin}
+                                className="w-full theme-btn-primary py-3 px-4 rounded-lg font-semibold theme-hover-lift"
+                            >
+                                Sign in ngay
+                            </button>
+                        </div>
+                    ) : (
+                        <>
+                            {/* Header */}
+                            <div className="text-center mb-8">
+                                <div className="flex items-center justify-center mb-4">
+                                    <div className="w-12 h-12 theme-avatar rounded-xl flex items-center justify-center theme-shadow">
+                                        <img src="/flowx.svg" alt="FlowX Logo" className="w-10 h-10" />
+                                    </div>
+                                    <h1 className="ml-3 text-2xl font-bold theme-text-purple">FlowX</h1>
+                                </div>
+                                <h2 className="text-xl font-semibold theme-text-primary mb-2">Reset password</h2>
+                                <p className="theme-text-secondary text-sm">Enter new password cho tài khoản của bạn</p>
+                            </div>
+
+                            {/* Form */}
+                            <form onSubmit={handleSubmit} className="space-y-6">
+                                {/* Error Banner */}
+                                {errors.general && (
+                                    <div className="theme-badge-error border rounded-lg p-4 flex items-center space-x-3 animate-fade-in">
+                                        <AlertCircle className="w-5 h-5 flex-shrink-0" />
+                                        <span className="text-sm">{errors.general}</span>
+                                    </div>
+                                )}
+
+                                {/* New Password Field */}
+                                <div className="theme-form-group">
+                                    <label htmlFor="newPassword" className="theme-form-label mb-2">
+                                        Mật khẩu mới
+                                    </label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none theme-icon-purple">
+                                            <Lock className="w-5 h-5" />
+                                        </div>
+                                        <input
+                                            type={showPassword ? "text" : "password"}
+                                            id="newPassword"
+                                            name="newPassword"
+                                            value={formData.newPassword}
+                                            onChange={handleInputChange}
+                                            className={`theme-input pl-10 pr-12 py-3 ${
+                                                errors.newPassword ? 'border-red-500 dark:border-red-500' : ''
+                                            } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                            placeholder="Enter new password"
+                                            disabled={isLoading}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="absolute inset-y-0 right-0 pr-3 flex items-center theme-text-muted hover:theme-text-purple transition-colors duration-200 disabled:opacity-50"
+                                            onClick={() => setShowPassword(prev => !prev)}
+                                            disabled={isLoading}
+                                        >
+                                            {showPassword ? (
+                                                <EyeOff className="w-5 h-5" />
+                                            ) : (
+                                                <Eye className="w-5 h-5" />
+                                            )}
+                                        </button>
+                                    </div>
+                                    {errors.newPassword && (
+                                        <p className="theme-form-error animate-fade-in">{errors.newPassword}</p>
+                                    )}
+                                </div>
+
+                                {/* Confirm Password Field */}
+                                <div className="theme-form-group">
+                                    <label htmlFor="confirmPassword" className="theme-form-label mb-2">
+                                        Xác nhận mật khẩu
+                                    </label>
+                                    <div className="relative">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none theme-icon-purple">
+                                            <Lock className="w-5 h-5" />
+                                        </div>
+                                        <input
+                                            type={showConfirmPassword ? "text" : "password"}
+                                            id="confirmPassword"
+                                            name="confirmPassword"
+                                            value={formData.confirmPassword}
+                                            onChange={handleInputChange}
+                                            className={`theme-input pl-10 pr-12 py-3 ${
+                                                errors.confirmPassword ? 'border-red-500 dark:border-red-500' : ''
+                                            } ${isLoading ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                            placeholder="Re-enter new password"
+                                            disabled={isLoading}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="absolute inset-y-0 right-0 pr-3 flex items-center theme-text-muted hover:theme-text-purple transition-colors duration-200 disabled:opacity-50"
+                                            onClick={() => setShowConfirmPassword(prev => !prev)}
+                                            disabled={isLoading}
+                                        >
+                                            {showConfirmPassword ? (
+                                                <EyeOff className="w-5 h-5" />
+                                            ) : (
+                                                <Eye className="w-5 h-5" />
+                                            )}
+                                        </button>
+                                    </div>
+                                    {errors.confirmPassword && (
+                                        <p className="theme-form-error animate-fade-in">{errors.confirmPassword}</p>
+                                    )}
+                                </div>
+
+                                {/* Submit Button */}
+                                <button
+                                    type="submit"
+                                    disabled={isLoading}
+                                    className="w-full theme-btn-primary py-3 px-4 rounded-lg font-semibold theme-hover-lift"
+                                >
+                                    {isLoading ? (
+                                        <div className="flex items-center justify-center">
+                                            <Loader2 className="animate-spin -ml-1 mr-3 h-5 w-5" />
+                                            Đang đặt lại mật khẩu...
+                                        </div>
+                                    ) : (
+                                        'Reset password'
+                                    )}
+                                </button>
+
+                                {/* Back to Login */}
+                                <div className="text-center">
+                                    <button
+                                        type="button"
+                                        onClick={handleBackToLogin}
+                                        className="text-sm theme-link font-medium"
+                                    >
+                                        ← Quay lại đăng nhập
+                                    </button>
+                                </div>
+                            </form>
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}; 

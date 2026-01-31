@@ -1,0 +1,92 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+
+    /* Vibrant Purple Scrollbars */
+    .scrollbar-purple {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(168, 85, 247, 0.3) transparent;
+    }
+
+    .scrollbar-purple::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    .scrollbar-purple::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .scrollbar-purple::-webkit-scrollbar-thumb {
+        background: linear-gradient(to bottom, rgba(168, 85, 247, 0.4), rgba(147, 51, 234, 0.5));
+        border-radius: 9999px;
+        transition: background 150ms ease;
+    }
+
+    .scrollbar-purple::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(to bottom, #a855f7, #9333ea);
+    }
+
+    /* Glass morphism */
+    .glass {
+        background: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    .glass-dark {
+        background: rgba(17, 24, 39, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Text gradients */
+    .text-gradient-purple {
+        background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    /* Online/Offline Status Indicators */
+    .theme-status-online {
+        background-color: #10b981; /* green-500 */
+    }
+
+    .dark .theme-status-online {
+        background-color: #34d399; /* green-400 */
+    }
+
+    .theme-status-offline {
+        background-color: #9ca3af; /* gray-400 */
+    }
+
+    .dark .theme-status-offline {
+        background-color: #6b7280; /* gray-500 */
+    }
+
+    /* Avatar styles */
+    .theme-avatar {
+        background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+        border-radius: 0.75rem;
+        overflow: hidden;
+    }
+
+    .dark .theme-avatar {
+        background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+    }
+
+    /* Toast notification progress animation */
+    @keyframes toast-progress {
+        from {
+            width: 100%;
+        }
+        to {
+            width: 0%;
+        }
+    }
+}
